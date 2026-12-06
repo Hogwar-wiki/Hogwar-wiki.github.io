@@ -3,57 +3,220 @@ import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<style>
+			/* 隐藏滚动条让视觉更干净 */
+			::-webkit-scrollbar { width: 0px; }
+			
+			body {
+				-webkit-font-smoothing: antialiased;
+				background-color: #f2f2f7;
+				margin: 0;
+				padding: 0;
+				width: 100vw; /* 👈 强制满宽 */
+				overflow-x: hidden; /* 👈 绝对禁止横向滚动条 */
+				min-height: 100vh;
+				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+			}
+			
+			/* 👇 确保 bg-blobs 绝对不超出屏幕 */
+			.bg-blobs {
+				position: fixed;
+				top: 0; left: 0; width: 100vw; height: 100vh;
+				z-index: -1;
+				overflow: hidden;
+				background: #f5f5f7;
+				pointer-events: none;
+			}
+
+			/* 👇 液态玻璃的动态背景光斑 👇 */
+			.bg-blobs {
+				position: fixed;
+				top: 0; left: 0; width: 100vw; height: 100vh;
+				z-index: -1;
+				overflow: hidden;
+				background: #f5f5f7;
+			}
+			.blob {
+				position: absolute;
+				border-radius: 50%;
+				filter: blur(90px);
+				opacity: 0.7;
+				animation: float 20s infinite alternate ease-in-out;
+			}
+			.blob-1 {
+				width: 50vw; height: 50vw;
+				background: #a7c9ff; /* 苹果蓝 */
+				top: -10%; left: -10%;
+			}
+			.blob-2 {
+				width: 45vw; height: 45vw;
+				background: #ffb3c6; /* 浅粉色 */
+				bottom: 10%; right: -10%;
+				animation-delay: -5s;
+			}
+			.blob-3 {
+				width: 35vw; height: 35vw;
+				background: #a0e8af; /* 薄荷绿 */
+				top: 40%; left: 30%;
+				animation-delay: -10s;
+			}
+			@keyframes float {
+				0% { transform: translate(0, 0) scale(1); }
+				100% { transform: translate(10%, 15%) scale(1.1); }
+			}
+
+			/* 顶部区域 */
+			.hero {
+				text-align: center;
+				padding: 6em 1em 4em 1em;
+			}
+			.hero h1 {
+				font-size: 3.5em;
+				font-weight: 800;
+				letter-spacing: -0.03em;
+				color: #1d1d1f;
+				margin-bottom: 0.2em;
+			}
+			.hero p {
+				font-size: 1.2em;
+				color: #86868b;
+				max-width: 600px;
+				margin: 0 auto 2em auto;
+			}
+			
+			.btn-main {
+				display: inline-block;
+				padding: 14px 32px;
+				background: #0071e3;
+				color: white;
+				text-decoration: none;
+				border-radius: 980px;
+				font-weight: 600;
+				transition: all 0.3s ease;
+				box-shadow: 0 4px 14px rgba(0, 113, 227, 0.3);
+			}
+			.btn-main:hover {
+				background: #0077ed;
+				transform: scale(1.04);
+			}
+
+			/* 卡片网格 */
+			.posts-container {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+				gap: 2em;
+				padding: 0 2em 5em 2em;
+				max-width: 1200px;
+				margin: 0 auto;
+			}
+
+			/* ✨ 终极液态玻璃卡片 ✨ */
+			.post-card {
+				position: relative;
+				background: rgba(255, 255, 255, 0.35); /* 更通透 */
+				backdrop-filter: blur(30px) saturate(200%);
+				-webkit-backdrop-filter: blur(30px) saturate(200%);
+				border-radius: 32px;
+				padding: 2em;
+				text-decoration: none;
+				color: inherit;
+				border: 1px solid rgba(255, 255, 255, 0.9); /* 高光边框 */
+				box-shadow: 
+					0 10px 40px rgba(0, 0, 0, 0.05),
+					inset 0 1px 0 rgba(255, 255, 255, 0.9);
+				transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+				display: flex;
+				flex-direction: column;
+			}
+
+			.post-card:hover {
+				transform: translateY(-8px) scale(1.02);
+				background: rgba(255, 255, 255, 0.55);
+				box-shadow: 
+					0 20px 50px rgba(0, 0, 0, 0.1),
+					inset 0 1px 0 rgba(255, 255, 255, 1);
+			}
+
+			.post-card time {
+				font-size: 0.85em;
+				color: #86868b;
+				font-weight: 500;
+				margin-bottom: 0.8em;
+			}
+			.post-card h2 {
+				font-size: 1.4em;
+				color: #1d1d1f;
+				margin: 0 0 0.6em 0;
+				font-weight: 600;
+			}
+			.post-card p {
+				color: #515154;
+				font-size: 1em;
+				line-height: 1.6;
+				flex-grow: 1;
+				margin: 0;
+			}
+			.read-more {
+				display: inline-block;
+				margin-top: 1.5em;
+				color: #0071e3;
+				font-weight: 600;
+			}
+
+			@media (max-width: 720px) {
+				.hero h1 { font-size: 2.5em; }
+				.posts-container { padding: 0 1em 3em 1em; grid-template-columns: 1fr; }
+			}
+		</style>
 	</head>
 	<body>
+		<!-- 液态背景光斑 -->
+		<div class="bg-blobs">
+			<div class="blob blob-1"></div>
+			<div class="blob blob-2"></div>
+			<div class="blob blob-3"></div>
+		</div>
+
 		<Header />
-		<main>
-			<h1>🧑‍🚀 Hello, Astronaut!</h1>
-			<p>
-				Welcome to the official <a href="https://astro.build/">Astro</a> blog starter template. This
-				template serves as a lightweight, minimally-styled starting point for anyone looking to
-				build a personal website, blog, or portfolio with Astro.
-			</p>
-			<p>
-				This template comes with a few integrations already configured in your{' '}
-				<code>astro.config.mjs</code> file. You can customize your setup with{' '}
-				<a href="https://astro.build/integrations">Astro Integrations</a> to add tools like
-				Tailwind, React, or Vue to your project.
-			</p>
-			<p>Here are a few ideas on how to get started with the template:</p>
-			<ul>
-				<li>
-					Edit this page in <code>src/pages/index.astro</code>
-				</li>
-				<li>
-					Edit the site header items in <code>src/components/Header.astro</code>
-				</li>
-				<li>
-					Add your name to the footer in <code>src/components/Footer.astro</code>
-				</li>
-				<li>
-					Check out the included blog posts in <code>src/content/blog/</code>
-				</li>
-				<li>
-					Customize the blog post page layout in <code>src/layouts/BlogPost.astro</code>
-				</li>
-			</ul>
-			<p>
-				Have fun! If you get stuck, remember to{' '}
-				<a href="https://docs.astro.build/">read the docs</a> or{' '}
-				<a href="https://astro.build/chat">join us on Discord</a> to ask questions.
-			</p>
-			<p>
-				Looking for a blog template with a bit more personality? Check out{' '}
-				<a href="https://github.com/Charca/astro-blog-template">astro-blog-template</a> by{' '}
-				<a href="https://twitter.com/Charca">Maxi Ferreira</a>.
-			</p>
+		
+		<div class="hero">
+			<h1>{SITE_TITLE}</h1>
+			<p>{SITE_DESCRIPTION}</p>
+			<a href="/blog" class="btn-main">浏览全部词条</a>
+		</div>
+
+		<main style="padding: 0; position: relative; z-index: 1;">
+			{posts.length === 0 && <p style="text-align: center; color: #86868b;">暂时还没有发布任何词条哦。</p>}
+			
+			<div class="posts-container">
+				{posts.map((post) => (
+					<a href={`/blog/${post.id}/`} class="post-card">
+						<time datetime={post.data.pubDate.toISOString()}>
+							{post.data.pubDate.toLocaleDateString('zh-CN', {
+								year: 'numeric',
+								month: 'long',
+								day: 'numeric',
+							})}
+						</time>
+						<h2>{post.data.title}</h2>
+						<p>{post.data.description}</p>
+						<span class="read-more">阅读全文 →</span>
+					</a>
+				))}
+			</div>
 		</main>
+		
 		<Footer />
 	</body>
 </html>

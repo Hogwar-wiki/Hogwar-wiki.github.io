@@ -1,0 +1,62 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getCollection } from 'astro:content';
+
+// 👇 读取专属的 organization 集合
+const orgPosts = await getCollection('organization');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title="校园组织" description="洪高维基 - 组织" />
+		<style>
+			body { background-color: #f2f2f7; -webkit-font-smoothing: antialiased; }
+			main { max-width: 1000px; margin: 4em auto; padding: 0 1em; }
+			.glass-card {
+				background: rgba(255, 255, 255, 0.6);
+				backdrop-filter: blur(30px) saturate(200%);
+				-webkit-backdrop-filter: blur(30px) saturate(200%);
+				border-radius: 24px; padding: 3em;
+				border: 1px solid rgba(255, 255, 255, 0.8);
+				box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+			}
+			h1 { font-size: 2.2em; color: #1d1d1f; margin: 0 0 1em 0; font-weight: 700; }
+			.posts-container {
+				display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+				gap: 1.5em; margin-top: 2em;
+			}
+			.post-card {
+				background: white; border-radius: 16px; padding: 1.5em;
+				box-shadow: 0 4px 6px rgba(0,0,0,0.03); text-decoration: none;
+				color: inherit; border: 1px solid #f1f5f9; transition: all 0.3s ease;
+			}
+			.post-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+			.post-card h2 { font-size: 1.2em; margin: 0 0 0.5em 0; color: #1e293b; }
+			.post-card p { color: #64748b; font-size: 0.9em; margin: 0; }
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<div class="glass-card">
+				<h1>校园组织与社团</h1>
+				<p>点击下方卡片查看各个组织的详细介绍。</p>
+				
+				<div class="posts-container">
+					{orgPosts.length === 0 && <p style="color: #86868b;">目前还没有发布组织介绍，请在后台“校园组织”菜单里新建。</p>}
+					
+					{orgPosts.map((post) => (
+						<a href={`/organization/${post.id}/`} class="post-card">
+							<h2>{post.data.title}</h2>
+							<p>{post.data.description}</p>
+						</a>
+					))}
+				</div>
+			</div>
+		</main>
+		<Footer />
+	</body>
+</html>

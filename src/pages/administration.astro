@@ -1,0 +1,33 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getEntry, render } from 'astro:content';
+
+const entry = await getEntry('pages', 'administration');
+let Content = null;
+let pageTitle = '学校行政';
+
+if (entry) {
+  const rendered = await render(entry);
+  Content = rendered.Content;
+  pageTitle = entry.data.title;
+}
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={pageTitle} description="洪山高中维基 - 学校行政" />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>{pageTitle}</h1>
+			<div class="prose">
+				{Content ? <Content /> : <p>该页面内容正在筹备中，敬请期待...</p>}
+			</div>
+		</main>
+		<Footer />
+	</body>
+</html>
