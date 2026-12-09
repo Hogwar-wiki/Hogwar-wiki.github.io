@@ -23,7 +23,7 @@ const posts = (await getCollection('blog')).sort(
 				background-color: #f2f2f7;
 				margin: 0;
 				padding: 0;
-				width: 100vw; /* 👈 强制满宽 */
+				width: 100%; /* 👈 强制满宽 */
 				overflow-x: hidden; /* 👈 绝对禁止横向滚动条 */
 				min-height: 100vh;
 				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -32,7 +32,7 @@ const posts = (await getCollection('blog')).sort(
 			/* 👇 确保 bg-blobs 绝对不超出屏幕 */
 			.bg-blobs {
 				position: fixed;
-				top: 0; left: 0; width: 100vw; height: 100vh;
+				top: 0; left: 0; width: 100%; height: 100vh;
 				z-index: -1;
 				overflow: hidden;
 				background: #f5f5f7;
@@ -42,7 +42,7 @@ const posts = (await getCollection('blog')).sort(
 			/* 👇 液态玻璃的动态背景光斑 👇 */
 			.bg-blobs {
 				position: fixed;
-				top: 0; left: 0; width: 100vw; height: 100vh;
+				top: 0; left: 0; width: 100%; height: 100vh;
 				z-index: -1;
 				overflow: hidden;
 				background: #f5f5f7;
@@ -114,7 +114,7 @@ const posts = (await getCollection('blog')).sort(
 			/* 卡片网格 */
 			.posts-container {
 				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+				grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
 				gap: 2em;
 				padding: 0 2em 5em 2em;
 				max-width: 1200px;

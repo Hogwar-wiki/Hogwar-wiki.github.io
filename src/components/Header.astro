@@ -1,6 +1,50 @@
 ---
 import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+const [organizations, places, admissions, administrations, courses] = await Promise.all([
+	getCollection('organization'),
+	getCollection('map'),
+	getCollection('admission'),
+	getCollection('administration'),
+	getCollection('courses'),
+]);
+
+type Post = CollectionEntry<'organization' | 'map' | 'admission' | 'administration' | 'courses'>;
+
+// 组织保持原来的排列顺序，新加的组织排在后面
+const orgOrder = [
+	'student-union',
+	'youth-league',
+	'broadcasting-station',
+	'photography-club',
+	'choir',
+	'etiquette-team',
+	'flag-guard',
+	'music-club',
+];
+const sortPosts = (posts: Post[], preferred: string[] = []) =>
+	[...posts].sort((a, b) => {
+		const ai = preferred.indexOf(a.id);
+		const bi = preferred.indexOf(b.id);
+		if (ai !== -1 || bi !== -1) {
+			return (ai === -1 ? preferred.length : ai) - (bi === -1 ? preferred.length : bi);
+		}
+		return (
+			a.data.pubDate.valueOf() - b.data.pubDate.valueOf() ||
+			a.data.title.localeCompare(b.data.title, 'zh-CN')
+		);
+	});
+
+// 导航下拉列表：内容直接读各集合，后台加了新条目这里自动出现
+const dropdowns = [
+	{ label: '地图', base: '/map', posts: sortPosts(places) },
+	{ label: '招生', base: '/admission', posts: sortPosts(admissions) },
+	{ label: '组织', base: '/organization', posts: sortPosts(organizations, orgOrder) },
+	{ label: '学校行政', base: '/administration', posts: sortPosts(administrations) },
+	{ label: '课程', base: '/courses', posts: sortPosts(courses) },
+];
 ---
 
 <header>
@@ -10,25 +54,24 @@ import HeaderLink from './HeaderLink.astro';
 		</h2>
 		<div class="internal-links">
 			<HeaderLink href="/">首页</HeaderLink>
-			<HeaderLink href="/map">地图</HeaderLink>
-			<HeaderLink href="/admission">招生</HeaderLink>
 
-			<details class="dropdown">
-				<summary>组织 <span class="arrow">▾</span></summary>
-				<ul class="dropdown-menu">
-					<li><a href="/organization/student-union/">学生会</a></li>
-					<li><a href="/organization/youth-league/">团委会</a></li>
-					<li><a href="/organization/broadcasting-station/">广播台</a></li>
-					<li><a href="/organization/photography-club/">摄影部</a></li>
-					<li><a href="/organization/choir/">合唱团</a></li>
-					<li><a href="/organization/etiquette-team/">礼仪队</a></li>
-					<li><a href="/organization/flag-guard/">国旗班</a></li>
-					<li><a href="/organization/music-club/">音乐社</a></li>
-				</ul>
-			</details>
+			{
+				dropdowns.map((d) => (
+					<details class="dropdown">
+						<summary>
+							{d.label} <span class="arrow">▾</span>
+						</summary>
+						<ul class="dropdown-menu">
+							{d.posts.map((post) => (
+								<li>
+									<a href={`${d.base}/${post.id}/`}>{post.data.title}</a>
+								</li>
+							))}
+						</ul>
+					</details>
+				))
+			}
 
-			<HeaderLink href="/administration">学校行政</HeaderLink>
-			<HeaderLink href="/courses">课程</HeaderLink>
 			<HeaderLink href="/blog">其他</HeaderLink>
 			<HeaderLink href="/about">关于我们</HeaderLink>
 		</div>
@@ -36,28 +79,45 @@ import HeaderLink from './HeaderLink.astro';
 </header>
 
 <script>
-	const dropdown = document.querySelector('.dropdown');
-	const menu = dropdown?.querySelector('.dropdown-menu');
+	const dropdowns = document.querySelectorAll('.dropdown');
 	const links = document.querySelector('.internal-links');
-	function positionMenu() {
-		if (!dropdown || !menu) return;
+	function positionMenu(dropdown) {
+		const menu = dropdown.querySelector('.dropdown-menu');
+		if (!menu) return;
 		const rect = dropdown.getBoundingClientRect();
 		const width = menu.offsetWidth || 150;
 		menu.style.top = `${rect.bottom + 6}px`;
 		menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
 	}
-	dropdown?.addEventListener('toggle', () => {
-		if (dropdown.open) positionMenu();
+	dropdowns.forEach((dropdown) => {
+		dropdown.addEventListener('toggle', () => {
+			if (dropdown.open) {
+				dropdowns.forEach((other) => {
+					if (other !== dropdown) other.removeAttribute('open');
+				});
+				positionMenu(dropdown);
+			}
+		});
 	});
 	window.addEventListener('resize', () => {
-		if (dropdown?.open) positionMenu();
+		dropdowns.forEach((dropdown) => {
+			if (dropdown.open) positionMenu(dropdown);
+		});
 	});
-	links?.addEventListener('scroll', () => {
-		dropdown?.removeAttribute('open');
-	}, { passive: true });
+	links?.addEventListener(
+		'scroll',
+		() => {
+			dropdowns.forEach((dropdown) => dropdown.removeAttribute('open'));
+		},
+		{ passive: true },
+	);
 	document.addEventListener('click', (event) => {
-		if (dropdown?.open && event.target instanceof Node && !dropdown.contains(event.target)) {
-			dropdown.removeAttribute('open');
+		if (event.target instanceof Node) {
+			dropdowns.forEach((dropdown) => {
+				if (dropdown.open && !dropdown.contains(event.target)) {
+					dropdown.removeAttribute('open');
+				}
+			});
 		}
 	});
 </script>
@@ -143,6 +203,8 @@ import HeaderLink from './HeaderLink.astro';
 		background: rgba(255, 255, 255, 0.95);
 		backdrop-filter: blur(20px);
 		min-width: 150px;
+		max-height: min(70vh, 480px);
+		overflow-y: auto;
 		box-shadow: 0 10px 30px rgba(0,0,0,0.15);
 		border-radius: 16px;
 		padding: 0.5em 0;

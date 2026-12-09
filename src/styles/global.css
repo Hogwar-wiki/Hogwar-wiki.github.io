@@ -84,11 +84,18 @@ input {
 	font-size: 16px;
 }
 table {
+	display: block;
 	width: 100%;
+	max-width: 100%;
+	overflow-x: auto;
 }
-img {
+img,
+video,
+iframe {
 	max-width: 100%;
 	height: auto;
+}
+img {
 	border-radius: 8px;
 }
 code {
@@ -99,6 +106,7 @@ code {
 pre {
 	padding: 1.5em;
 	border-radius: 8px;
+	overflow-x: auto;
 }
 pre > code {
 	all: unset;

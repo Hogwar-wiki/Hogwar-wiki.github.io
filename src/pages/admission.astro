@@ -2,30 +2,63 @@
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { getEntry, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 
-const entry = await getEntry('pages', 'admission');
-let Content = null;
-let pageTitle = '招生';
-
-if (entry) {
-  const rendered = await render(entry);
-  Content = rendered.Content;
-  pageTitle = entry.data.title;
-}
+// 👇 读取专属的 admission 集合
+const admissionPosts = await getCollection('admission');
 ---
 
 <!doctype html>
 <html lang="zh-CN">
 	<head>
-		<BaseHead title={pageTitle} description="洪山高中维基 - 招生" />
+		<BaseHead title="招生" description="洪高维基 - 招生" />
+		<style>
+			body { background-color: #f2f2f7; -webkit-font-smoothing: antialiased; }
+			main { width: 100%; max-width: 1000px; margin: 4em auto; padding: 0 1em; box-sizing: border-box; }
+			.glass-card {
+				background: rgba(255, 255, 255, 0.6);
+				backdrop-filter: blur(30px) saturate(200%);
+				-webkit-backdrop-filter: blur(30px) saturate(200%);
+				border-radius: 24px; padding: clamp(1.25em, 6vw, 3em);
+				border: 1px solid rgba(255, 255, 255, 0.8);
+				box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+			}
+			h1 { font-size: 2.2em; color: #1d1d1f; margin: 0 0 1em 0; font-weight: 700; }
+			.posts-container {
+				display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+				gap: 1.5em; margin-top: 2em;
+			}
+			.post-card {
+				background: white; border-radius: 16px; padding: 1.5em;
+				box-shadow: 0 4px 6px rgba(0,0,0,0.03); text-decoration: none;
+				color: inherit; border: 1px solid #f1f5f9; transition: all 0.3s ease; box-sizing: border-box;
+			}
+			.post-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+			.post-card h2 { font-size: 1.2em; margin: 0 0 0.5em 0; color: #1e293b; }
+			.post-card p { color: #64748b; font-size: 0.9em; margin: 0; }
+			@media (max-width: 720px) {
+			main { margin: 1.5em auto; }
+			h1 { font-size: 1.8em; }
+		}
+	</style>
 	</head>
 	<body>
 		<Header />
 		<main>
-			<h1>{pageTitle}</h1>
-			<div class="prose">
-				{Content ? <Content /> : <p>该页面内容正在筹备中，敬请期待...</p>}
+			<div class="glass-card">
+				<h1>招生</h1>
+				<p>点击下方卡片查看招生相关介绍。</p>
+
+				<div class="posts-container">
+					{admissionPosts.length === 0 && <p style="color: #86868b;">目前还没有发布招生介绍，请在后台“招生”菜单里新建。</p>}
+
+					{admissionPosts.map((post) => (
+						<a href={`/admission/${post.id}/`} class="post-card">
+							<h2>{post.data.title}</h2>
+							<p>{post.data.description}</p>
+						</a>
+					))}
+				</div>
 			</div>
 		</main>
 		<Footer />
