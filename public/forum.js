@@ -288,6 +288,7 @@
       </div>
       <div class="forum-admin-box"><h3>邀请码记录</h3><div id="forum-invite-list">加载中…</div></div>
       <div class="forum-admin-box"><h3>举报</h3><div id="forum-report-list">加载中…</div></div>
+      <div class="forum-admin-box"><h3>标记追踪（只追踪，不处理）</h3><div id="forum-flag-list">加载中…</div></div>
       <div class="forum-admin-box"><h3>用户</h3><div id="forum-user-list">加载中…</div></div>
     </div>`;
     $('#forum-invite-form').onsubmit = async (e) => {
@@ -304,8 +305,8 @@
   }
   async function loadAdminLists() {
     try {
-      const [invites, reports, users] = await Promise.all([
-        api('/admin/invites'), api('/admin/reports'), api('/admin/users')
+      const [invites, reports, users, flags] = await Promise.all([
+        api('/admin/invites'), api('/admin/reports'), api('/admin/users'), api('/admin/flags')
       ]);
       $('#forum-invite-list').innerHTML = invites.invites.length ? invites.invites.map((i) => `
         <div class="forum-list-row"><span>${i.role === 'admin' ? '管理员' : '成员'} · ${i.used_by_name ? '已被 ' + esc(i.used_by_name) + ' 使用' : i.revoked_at ? '已撤销' : '未使用'}<br><span class="forum-meta">${fmt(i.created_at)} 生成</span></span>
@@ -319,6 +320,13 @@
         ${r.status === 'open' ? `<button class="forum-small" data-close-report="${esc(r.id)}" type="button">标记已处理</button>` : ''}</div>`).join('') : '<p class="forum-meta">没有举报。</p>';
       document.querySelectorAll('[data-close-report]').forEach((b) => b.onclick = async () => {
         await api('/admin/reports/' + encodeURIComponent(b.dataset.closeReport), { method:'PATCH', body:{ status:'closed' } });
+        await loadAdminLists();
+      });
+      $('#forum-flag-list').innerHTML = flags.flags.length ? flags.flags.map((f) => `
+        <div class="forum-list-row"><span>${f.status === 'open' ? '追踪中' : '已关闭'} · ${esc(f.author_name)} · ${esc(f.reason)}<br><span class="forum-meta">${esc(f.excerpt)}</span></span>
+        ${f.status === 'open' ? `<button class="forum-small" data-close-flag="${esc(f.id)}" type="button">关闭标记</button>` : ''}</div>`).join('') : '<p class="forum-meta">没有标记。</p>';
+      document.querySelectorAll('[data-close-flag]').forEach((b) => b.onclick = async () => {
+        await api('/admin/flags/' + encodeURIComponent(b.dataset.closeFlag), { method:'PATCH', body:{ status:'closed' } });
         await loadAdminLists();
       });
       $('#forum-user-list').innerHTML = users.users.map((u) => `
