@@ -4,6 +4,11 @@
   let token = localStorage.getItem('hg_forum_token') || '';
   let user = null;
   try { user = JSON.parse(localStorage.getItem('hg_forum_user') || 'null'); } catch { user = null; }
+  let deviceId = localStorage.getItem('hg_forum_device') || '';
+  if (!deviceId) {
+    deviceId = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    localStorage.setItem('hg_forum_device', deviceId);
+  }
   let categories = [];
   let currentCategory = new URLSearchParams(location.search).get('category') || '';
   let currentPage = 1;
@@ -30,6 +35,7 @@
     const headers = { ...(options.headers || {}) };
     if (options.body !== undefined) headers['content-type'] = 'application/json';
     if (token) headers.authorization = 'Bearer ' + token;
+    headers['x-forum-device'] = deviceId;
     const res = await fetch(API + path, {
       method: options.method || 'GET',
       headers,
@@ -316,15 +322,22 @@
         await loadAdminLists();
       });
       $('#forum-user-list').innerHTML = users.users.map((u) => `
-        <div class="forum-list-row"><span>${esc(u.nickname)} · ${u.role === 'admin' ? '管理员' : '成员'} · ${u.status === 'active' ? '正常' : '已停用'}</span>
+        <div class="forum-list-row"><span>${esc(u.nickname)} · ${u.role === 'admin' ? '管理员' : '成员'} · ${u.status === 'active' ? '正常' : '已停用'}${u.device_banned ? ' · 设备已封' : ''}${u.last_ip ? `<br><span class="forum-meta">IP ${esc(u.last_ip)}</span>` : ''}</span>
         ${u.id !== user.id ? `<span><button class="forum-small" data-user-role="${esc(u.id)}" data-role="${u.role === 'admin' ? 'member' : 'admin'}" type="button">${u.role === 'admin' ? '取消管理员' : '设为管理员'}</button>
-        <button class="forum-danger" data-user-status="${esc(u.id)}" data-status="${u.status === 'active' ? 'banned' : 'active'}" type="button">${u.status === 'active' ? '停用' : '恢复'}</button></span>` : ''}</div>`).join('');
+        <button class="forum-danger" data-user-status="${esc(u.id)}" data-status="${u.status === 'active' ? 'banned' : 'active'}" type="button">${u.status === 'active' ? '停用' : '恢复'}</button>
+        ${!u.device_banned ? `<button class="forum-danger" data-ban-device="${esc(u.id)}" type="button">封设备</button>` : ''}</span>` : ''}</div>`).join('');
       document.querySelectorAll('[data-user-role]').forEach((b) => b.onclick = async () => {
         await api('/admin/users/' + encodeURIComponent(b.dataset.userRole), { method:'PATCH', body:{ role:b.dataset.role } });
         await loadAdminLists();
       });
       document.querySelectorAll('[data-user-status]').forEach((b) => b.onclick = async () => {
         await api('/admin/users/' + encodeURIComponent(b.dataset.userStatus), { method:'PATCH', body:{ status:b.dataset.status } });
+        await loadAdminLists();
+      });
+      document.querySelectorAll('[data-ban-device]').forEach((b) => b.onclick = async () => {
+        if (!confirm('封禁该用户的设备并停用账号？')) return;
+        try { await api('/admin/users/' + encodeURIComponent(b.dataset.banDevice) + '/ban-device', { method:'POST', body:{ reason:'论坛违规' } }); }
+        catch (err) { message(err.message); }
         await loadAdminLists();
       });
     } catch (err) { message(err.message); }
