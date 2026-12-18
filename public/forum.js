@@ -25,6 +25,13 @@
     if (s < 86400 * 30) return Math.floor(s / 86400) + ' 天前';
     return fmt(ts);
   }
+  function fmtBytes(n) {
+    const v = Number(n) || 0;
+    if (v < 1024) return v + ' B';
+    if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
+    if (v < 1024 * 1024 * 1024) return (v / 1024 / 1024).toFixed(1) + ' MB';
+    return (v / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+  }
   function message(text, ok = false) {
     const el = $('#forum-message');
     if (!el) return;
@@ -290,6 +297,8 @@
       <div class="forum-admin-box"><h3>举报</h3><div id="forum-report-list">加载中…</div></div>
       <div class="forum-admin-box"><h3>标记追踪（只追踪，不处理）</h3><div id="forum-flag-list">加载中…</div></div>
       <div class="forum-admin-box"><h3>用户</h3><div id="forum-user-list">加载中…</div></div>
+      <div class="forum-admin-box"><h3>数据库容量（仅管理员可见）</h3><div id="forum-storage">加载中…</div></div>
+      <div class="forum-admin-box"><h3>删除归档（仅管理员可见）</h3><p class="forum-meta">帖子或回复被删除时自动静默归档，不对外显示，保留 180 天后自动清理。</p><div id="forum-archive-list">加载中…</div></div>
     </div>`;
     $('#forum-invite-form').onsubmit = async (e) => {
       e.preventDefault();
@@ -302,6 +311,34 @@
       } catch (err) { message(err.message); }
     };
     await loadAdminLists();
+    loadAdminExtras();
+  }
+  async function loadAdminExtras() {
+    const storageBox = $('#forum-storage');
+    const archiveBox = $('#forum-archive-list');
+    try {
+      const d = await api('/admin/storage');
+      const pct = Math.min(100, Math.max(0, d.percent || 0));
+      const levelText = d.level === 'critical' ? '容量告急，请尽快清理' : d.level === 'warning' ? '容量偏高，注意清理' : '容量正常';
+      if (storageBox) storageBox.innerHTML = `
+        <div class="forum-storage-head"><span>D1 已用 ${fmtBytes(d.used_bytes)} / ${fmtBytes(d.limit_bytes)}</span><strong>${pct.toFixed(2)}%</strong></div>
+        <div class="forum-storage-bar"><span style="width:${Math.max(pct, 0.5)}%" class="${esc(d.level)}"></span></div>
+        <p class="forum-meta">${levelText} · 帖子 ${d.counts.posts} · 回复 ${d.counts.replies} · 已删除帖子 ${d.counts.deleted_posts} · 删除归档 ${d.counts.archive} 条（约 ${fmtBytes(d.counts.archive_bytes)}）· 用户 ${d.counts.users}</p>
+        <button class="forum-small" id="forum-storage-refresh" type="button">重新检测</button>`;
+      const refresh = $('#forum-storage-refresh');
+      if (refresh) refresh.onclick = () => loadAdminExtras();
+    } catch (err) {
+      if (storageBox) storageBox.innerHTML = `<p class="forum-meta">容量检测失败：${esc(err.message)}</p>`;
+    }
+    try {
+      const d = await api('/admin/deleted-archive');
+      if (archiveBox) archiveBox.innerHTML = d.archive.length ? d.archive.map((a) => `
+        <div class="forum-list-row"><span>${a.kind === 'post' ? '帖子' : '回复'} · ${esc(a.title || a.excerpt || '')}<br>
+        <span class="forum-meta">作者 ${esc(a.author_name || '未知')} · ${a.delete_source === 'admin' ? '管理员删除' : '作者删除'}${a.deleted_by_name ? '（' + esc(a.deleted_by_name) + '）' : ''} · ${fmt(a.deleted_at)} 删除 · ${fmt(a.expires_at)} 清理</span></span></div>`).join('')
+        : '<p class="forum-meta">还没有删除归档。</p>';
+    } catch (err) {
+      if (archiveBox) archiveBox.innerHTML = `<p class="forum-meta">归档读取失败：${esc(err.message)}</p>`;
+    }
   }
   async function loadAdminLists() {
     try {

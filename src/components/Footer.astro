@@ -4,6 +4,7 @@ const today = new Date();
 
 <footer>
 	&copy; {today.getFullYear()} Hogwar-Wiki编写委员会. All rights reserved.
+	<p class="site-disclaimer">本站由在校学生自治维护，非武汉市洪山高级中学官方网站；本站内容不代表学校立场，招生及学校通知请以学校和教育主管部门正式发布为准。</p>
 	<div class="social-links">
 		<span class="social-icon">
 			<span class="sr-only">QQ</span>
@@ -36,6 +37,12 @@ const today = new Date();
 		background: linear-gradient(var(--gray-gradient)) no-repeat;
 		color: rgb(var(--gray));
 		text-align: center;
+	}
+	.site-disclaimer {
+		max-width: 720px;
+		margin: 0.8em auto 0;
+		font-size: 0.85em;
+		line-height: 1.7;
 	}
 	.social-links {
 		display: flex;

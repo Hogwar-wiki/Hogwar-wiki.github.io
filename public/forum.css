@@ -70,3 +70,8 @@ body { background:#f2f2f7; -webkit-font-smoothing:antialiased; }
   .forum-toolbar select { flex:1; }
   .forum-detail-title { font-size:1.45em; }
 }
+.forum-storage-head { display:flex; justify-content:space-between; gap:1em; color:#334155; }
+.forum-storage-bar { height:10px; background:#eef2f7; border-radius:999px; overflow:hidden; margin:.7em 0; }
+.forum-storage-bar span { display:block; height:100%; background:#0071e3; border-radius:999px; }
+.forum-storage-bar span.warning { background:#f59e0b; }
+.forum-storage-bar span.critical { background:#dc2626; }
