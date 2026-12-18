@@ -1,5 +1,5 @@
 (() => {
-  const API = 'https://chat.hgwiki.dpdns.org/forum-api';
+  const API = 'https://dashboard.hgwiki.dpdns.org/forum-api';
   const page = document.body.dataset.forumPage;
   let token = localStorage.getItem('hg_forum_token') || '';
   let user = null;
